@@ -1,0 +1,279 @@
+-- Winzex Hub | Modern UI | Liquid Glass | Pet Spawner
+
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Загружаем данные Pet Spawner
+loadstring(game:HttpGet("https://pastebin.com/raw/G8uz2h3s"))()
+local Loads = require(game.ReplicatedStorage.Fsys).load
+local ClientData = Loads("ClientData")
+local InventoryDB = Loads("InventoryDB")
+local Inventory = ClientData.get("inventory")
+
+--== ROOT GUI ==--
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "WinzexHub"
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+--== MAIN FRAME ==--
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0,360,0,320)
+mainFrame.Position = UDim2.new(0.5,-180,0.45,-160)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30,30,40)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+-- Жидкое стекло эффект
+local glassGradient = Instance.new("UIGradient")
+glassGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(50,50,70)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(25,25,35))
+}
+glassGradient.Rotation = 90
+glassGradient.Parent = mainFrame
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,16)
+corner.Parent = mainFrame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(120,120,255)
+stroke.Thickness = 2
+stroke.Transparency = 0.4
+stroke.Parent = mainFrame
+
+--== TITLE ==--
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,32)
+title.BackgroundTransparency = 1
+title.Text = "Winzex Hub"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 22
+title.TextColor3 = Color3.fromRGB(180,180,255)
+title.Parent = mainFrame
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1,0,0,20)
+subtitle.Position = UDim2.new(0,0,0,28)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "Pet Spawner"
+subtitle.Font = Enum.Font.GothamMedium
+subtitle.TextSize = 14
+subtitle.TextColor3 = Color3.fromRGB(200,200,200)
+subtitle.TextTransparency = 0.25
+subtitle.Parent = mainFrame
+
+--== TABS ==--
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(1,0,0,32)
+tabs.Position = UDim2.new(0,0,0,55)
+tabs.BackgroundTransparency = 1
+tabs.Parent = mainFrame
+
+local petTab = Instance.new("TextButton")
+petTab.Size = UDim2.new(0.5,0,1,0)
+petTab.Text = "Pets"
+petTab.BackgroundColor3 = Color3.fromRGB(50,55,75)
+petTab.Font = Enum.Font.GothamBold
+petTab.TextColor3 = Color3.fromRGB(255,255,255)
+petTab.TextSize = 16
+petTab.Parent = tabs
+Instance.new("UICorner", petTab)
+
+local toyTab = Instance.new("TextButton")
+toyTab.Size = UDim2.new(0.5,0,1,0)
+toyTab.Position = UDim2.new(0.5,0,0,0)
+toyTab.Text = "Toys"
+toyTab.BackgroundColor3 = Color3.fromRGB(35,40,55)
+toyTab.Font = Enum.Font.GothamBold
+toyTab.TextColor3 = Color3.fromRGB(255,255,255)
+toyTab.TextSize = 16
+toyTab.Parent = tabs
+Instance.new("UICorner", toyTab)
+
+--== CONTENT ==--
+local petContent = Instance.new("Frame")
+petContent.Size = UDim2.new(1,0,1,-95)
+petContent.Position = UDim2.new(0,0,0,95)
+petContent.BackgroundTransparency = 1
+petContent.Visible = true
+petContent.Parent = mainFrame
+
+local toyContent = Instance.new("Frame")
+toyContent.Size = UDim2.new(1,0,1,-95)
+toyContent.Position = UDim2.new(0,0,0,95)
+toyContent.BackgroundTransparency = 1
+toyContent.Visible = false
+toyContent.Parent = mainFrame
+
+petTab.MouseButton1Click:Connect(function()
+    petContent.Visible = true
+    toyContent.Visible = false
+    petTab.BackgroundColor3 = Color3.fromRGB(50,55,75)
+    toyTab.BackgroundColor3 = Color3.fromRGB(35,40,55)
+end)
+
+toyTab.MouseButton1Click:Connect(function()
+    petContent.Visible = false
+    toyContent.Visible = true
+    petTab.BackgroundColor3 = Color3.fromRGB(35,40,55)
+    toyTab.BackgroundColor3 = Color3.fromRGB(50,55,75)
+end)
+
+--== INPUT & FEEDBACK ==--
+local petNameBox = Instance.new("TextBox")
+petNameBox.Size = UDim2.new(0.85,0,0,32)
+petNameBox.Position = UDim2.new(0.075,0,0.05,0)
+petNameBox.BackgroundColor3 = Color3.fromRGB(30,30,45)
+petNameBox.TextColor3 = Color3.fromRGB(255,255,255)
+petNameBox.Font = Enum.Font.GothamMedium
+petNameBox.TextSize = 14
+petNameBox.PlaceholderText = "Enter pet name..."
+petNameBox.ClearTextOnFocus = false
+petNameBox.Parent = petContent
+Instance.new("UICorner", petNameBox)
+
+local Feedback = Instance.new("TextLabel")
+Feedback.Size = UDim2.new(1,0,0,25)
+Feedback.Position = UDim2.new(0,0,0.72,0)
+Feedback.BackgroundTransparency = 1
+Feedback.Font = Enum.Font.GothamBold
+Feedback.TextSize = 14
+Feedback.TextColor3 = Color3.fromRGB(255,255,255)
+Feedback.Text = ""
+Feedback.Parent = petContent
+
+--== PET SPAWNER LOGIC ==--
+local highTierPets = {
+    "Shadow Dragon","Bat Dragon","Frost Dragon","Giraffe","Owl","Parrot","Crow",
+    "Evil Unicorn","Arctic Reindeer","Hedgehog","Dalmatian","Turtle","Kangaroo",
+    "Lion","Elephant","Rhino","Cow","Blazing Lion","African Wild Dog","Diamond Butterfly",
+    "Shark Puppy","Happy Clam","Jellyfish","Goat","Balloon Unicorn","Haetae","Pelican",
+    "Flamingo","Albino Monkey","Goose","Crocodile","Candyfloss Chick","Caterpillar",
+    "Peppermint Penguin","Lion Cub","Puffer Fish","Flaming Fox","Husky","Slime","Mule",
+    "Sheeeeep","Pudding Pup","Nessie","Hare","Isla Turtle","Hot Doggo","Honey Badger",
+    "Puffin","Mini Pig","Ring-tailed Lemur","Border collie","Irish Water Spaniel",
+    "Fairy Bat Dragon","Cupid Bat Dragon","Strawberry Shortcake Bat Dragon",
+    "Chocolate Chip Bat Dragon","Vanilla Penguin","Dango Penguins","Choco Penguin",
+    "Strawberry Penguin","Cryptid","Giant Panda","Unicorn","Choco Penguin","Frost Fury",
+    "Cupid Dragon","Blue Dog","Pink Cat","Phantom Dragon","Werewolf","Diamond Amazon","Shrew"
+}
+
+local function spawnPet(petName, petType)
+    local function generate_prop()
+        return {
+            flyable = petType:find("F") ~= nil,
+            rideable = petType:find("R") ~= nil,
+            neon = petType:find("N") ~= nil,
+            mega_neon = petType:find("M") ~= nil,
+            potionType = petType,
+            age = math.random(1, 2000000),
+        }
+    end
+
+    for _, pets in pairs(InventoryDB.pets or {}) do
+        if pets.name == petName then
+            local uuid = HttpService:GenerateGUID(false)
+            local new_pet = table.clone(pets)
+            new_pet.unique = uuid
+            new_pet.category = "pets"
+            new_pet.properties = generate_prop()
+            new_pet.anti_stack_id = tostring(math.random(100000,999999)) .. "-" .. tick()
+            new_pet.favorite = true
+            Inventory.pets[uuid] = new_pet
+
+            Feedback.Text = "Spawned: " .. petName .. " (" .. petType .. ")"
+            Feedback.TextColor3 = Color3.fromRGB(0,255,0)
+            return
+        end
+    end
+
+    Feedback.Text = "Not found: " .. petName
+    Feedback.TextColor3 = Color3.fromRGB(255,0,0)
+end
+
+--== BUTTONS ==--
+local spawnBtn = Instance.new("TextButton")
+spawnBtn.Size = UDim2.new(0.6,0,0,28)
+spawnBtn.Position = UDim2.new(0.2,0,0.45,0)
+spawnBtn.Text = "Spawn"
+spawnBtn.BackgroundColor3 = Color3.fromRGB(60,90,200)
+spawnBtn.Font = Enum.Font.GothamBold
+spawnBtn.TextColor3 = Color3.fromRGB(255,255,255)
+spawnBtn.TextSize = 15
+spawnBtn.Parent = petContent
+Instance.new("UICorner", spawnBtn)
+
+local highTierBtn = Instance.new("TextButton")
+highTierBtn.Size = UDim2.new(0.6,0,0,28)
+highTierBtn.Position = UDim2.new(0.2,0,0.58,0)
+highTierBtn.Text = "Spawn All High Tier"
+highTierBtn.BackgroundColor3 = Color3.fromRGB(180,60,200)
+highTierBtn.Font = Enum.Font.GothamBold
+highTierBtn.TextColor3 = Color3.fromRGB(255,255,255)
+highTierBtn.TextSize = 15
+highTierBtn.Parent = petContent
+Instance.new("UICorner", highTierBtn)
+
+spawnBtn.MouseButton1Click:Connect(function()
+    if petNameBox.Text ~= "" then
+        spawnPet(petNameBox.Text, "FR")
+    else
+        Feedback.Text = "Type pet name first"
+        Feedback.TextColor3 = Color3.fromRGB(255,180,0)
+    end
+end)
+
+highTierBtn.MouseButton1Click:Connect(function()
+    local combos = { "MFR", "NFR", "FR" }
+    for _, combo in ipairs(combos) do
+        for _, petName in ipairs(highTierPets) do
+            spawnPet(petName, combo)
+            RunService.Heartbeat:Wait()
+        end
+    end
+end)
+
+--== DRAGGING ==--
+local dragging = false
+local dragStart, startPos
+
+local function updateDrag(input)
+    if dragging then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end
+
+mainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+mainFrame.InputChanged:Connect(updateDrag)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and 
+       (input.UserInputType == Enum.UserInputType.MouseMovement 
+       or input.UserInputType == Enum.UserInputType.Touch) then
+        updateDrag(input)
+    end
+end)
